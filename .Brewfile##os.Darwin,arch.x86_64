@@ -1,27 +1,48 @@
+# ~/.Brewfile##os.Darwin,arch.x86_64  (alternate de yadm)
+#
+# MacBook Intel: Homebrew ya no publica bottles para x86_64, así que aquí solo
+# queda lo que no tiene equivalente razonable en mise (libs, shell, GUI y cosas
+# pequeñas en C que compilan en minutos). El resto vive en
+# ~/.config/mise/config.toml.
+
 tap "felixkratz/formulae", trusted: true
-brew "coreutils"
-brew "croc"
-brew "direnv"
-brew "fzf"
-brew "fd"
-brew "git-flow-next"
-brew "lazygit"
-brew "mise"
-brew "glab"
-brew "gum"
-brew "htop"
-brew "jq"
-brew "neovim"
-brew "pass"
-brew "ripgrep"
-brew "felixkratz/formulae/borders"
-brew "felixkratz/formulae/sketchybar"
-brew "starship"
-brew "tlrc"
+
+# Shell
+brew "zsh"
+brew "zsh-completions"
+brew "zsh-syntax-highlighting"
 brew "tmux"
 brew "yadm"
-brew "tree-sitter-cli"
-brew "zoxide"
+
+# Utilidades en C / sistema
+brew "git"
+brew "coreutils"
+brew "gnu-sed"
+brew "htop"
+brew "btop"            # no publica binario para macOS
+brew "wget"
+brew "aria2"
+brew "colordiff"
+brew "wdiff"
+brew "p7zip"
+brew "trash"
+brew "nmap"
+brew "unbound"
+
+# GPG / pass
+brew "gnupg"
+brew "pass"
+brew "pinentry-mac"
+
+# Libs
+brew "libpq"
+brew "zlib"
+brew "nghttp2"
+brew "automake"
+
+# Barra / bordes
+brew "felixkratz/formulae/borders"
+brew "felixkratz/formulae/sketchybar"
 
 cask "font-hack-nerd-font"
 cask "font-fira-code-nerd-font"

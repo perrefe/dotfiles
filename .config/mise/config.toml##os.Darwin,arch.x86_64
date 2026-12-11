@@ -1,3 +1,68 @@
+# ~/.config/mise/config.toml##os.Darwin,arch.x86_64  (alternate de yadm)
+#
+# Herramientas que en el MacBook Intel salen de Homebrew para no compilar desde
+# fuente (Homebrew ya no publica bottles para Intel). Todas descargan el binario
+# que publica el propio proyecto, salvo las marcadas con "compila".
+
+[env]
+# Plugins de kubectl instalados por krew (kubectl-krew, kubectl-neat, ...)
+_.path = ["{{env.HOME}}/.krew/bin"]
+
 [tools]
+# --- Runtimes -----------------------------------------------------------------
 node = "22"
+rust = "stable"            # vía rustup (precompilado); lo necesita cargo:paneru
 herdr = "latest"
+
+# --- CLI: búsqueda / archivos -------------------------------------------------
+bat = "latest"
+fd = "latest"
+fzf = "latest"
+ripgrep = "latest"
+zoxide = "latest"
+jq = "latest"
+jqp = "latest"
+"github:jmhodges/jsonpp" = "latest"
+
+# --- Shell / prompt -----------------------------------------------------------
+starship = "latest"
+direnv = "latest"
+gum = "latest"
+tlrc = "latest"            # binario: tldr
+usage = "latest"
+
+# --- Git ----------------------------------------------------------------------
+gh = "latest"
+glab = "latest"
+lazygit = "latest"
+"github:gittower/git-flow-next" = "latest"   # binario: git-flow
+
+# --- Editor / LSP / linters ---------------------------------------------------
+neovim = "latest"
+tree-sitter = "latest"
+lua-language-server = "latest"
+stylua = "latest"
+shellcheck = "latest"
+"npm:prettier" = "latest"
+
+# --- Contenedores / k8s / observabilidad --------------------------------------
+colima = "latest"
+lima = "latest"
+docker-cli = "latest"
+kubectl = "latest"
+"aqua:grafana/loki/logcli" = "latest"
+
+# --- Python tooling (backend pypi, instala con uv) ---------------------------
+uv = "latest"
+"pypi:httpie" = "latest"
+"pypi:buku" = "latest"
+"pypi:sshuttle" = "latest"
+
+# --- IA / misc ----------------------------------------------------------------
+opencode = "latest"
+"github:iagooar/qqqa" = "latest"             # binarios: qq, qa
+croc = "latest"
+"cargo:paneru" = "latest"                    # compila (no publica binarios), pero solo el crate: minutos, no horas
+terraform = "latest"
+gitleaks = "latest"
+mole = "latest"
