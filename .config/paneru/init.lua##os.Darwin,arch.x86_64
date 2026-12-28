@@ -1,0 +1,161 @@
+-- Paneru Lua configuration (hot-reloaded on save).
+--
+-- Hook into window-manager events:
+--   paneru.on("window_focused", function(e) paneru.log("focused " .. e.window_id) end)
+--
+-- Bind keys to commands (chord syntax matches [bindings]):
+--   paneru.bind("alt - b", "window balance")
+--
+-- ...or to a function. Handlers are given the whole layout as a value they can
+-- transform; nothing moves until you return one, so computing a layout and
+-- discarding it costs nothing. See CONFIGURATION.md.
+--   paneru.bind("alt - j", function(ws)
+--     return ws:focus(ws:east(ws:focused()))
+--   end)
+paneru.setup {
+  options = {
+    -- Anchos disponibles para window grow/shrink (ratio del ancho de pantalla).
+    preset_column_widths = { 0.33, 0.5, 0.66, 0.75, 1.0 },
+    -- Se detiene en el mínimo/máximo en lugar de volver al otro extremo.
+    window_resize_cycle = false,
+    -- No centrar la ventana enfocada al cambiar de foco.
+    auto_center = false,
+    -- 0.0 = al enfocar, mueve el visor solo lo necesario para ver la ventana entera.
+    -- Con 1.0, Cmd-Tab a la ventana vecina de una a ancho completo no la mostraba.
+    window_hidden_ratio = 0.0,
+    -- Mantener cmd + shift y arrastrar con el mouse redimensiona la ventana;
+    -- la cercanía al borde izquierdo/derecho decide qué lado se ajusta.
+    mouse_resize_modifier = "cmd + shift",  },
+  bindings = {
+    -- window_fullwidth ya es un toggle nativo: la primera vez expande la
+    -- ventana a ancho completo, la segunda vez la devuelve a su tamaño anterior.
+    ["window fullwidth"] = "lcmd + shift - f",
+
+    -- Mover el foco entre ventanas en el strip.
+    -- north/south: si no hay ventana en esa dirección, cambia de display.
+    -- cmd + shift (izquierdos o derechos) + h/l. Los modificadores sin
+    -- prefijo (cmd, shift) aceptan cualquiera de los dos lados.
+    ["window focus west"]  = "cmd + shift - h",
+    ["window focus east"]  = "cmd + shift - l",
+
+    -- Reduce el ancho de la ventana enfocada (cicla por los anchos preset).
+    ["window shrink"]      = "cmd + shift - minus",
+    ["window grow"]        = "cmd + shift - equal",
+
+    -- Reordenar la ventana enfocada en la tira (intercambia con la vecina).
+    ["window swap west"]   = "cmd + shift + alt - h",
+    ["window swap east"]   = "cmd + shift + alt - l",
+  },
+  windows = {
+    -- Ventanas "Información de …" (Cmd + I) de Finder, flotantes.
+    finder_info = {
+      bundle_id = "com.apple.finder",
+      title = "^Información de | Info$",
+      floating = true,
+    },
+    -- Ventanitas de progreso al copiar o mover archivos en Finder.
+    finder_progress = {
+      bundle_id = "com.apple.finder",
+      title = "^(Copiar|Mover|Copy|Move)$",
+      floating = true,
+    },
+    -- Acción rápida "Convertir imagen" de Finder, flotante.
+    finder_convert_image = {
+      bundle_id = "com.apple.finder",
+      title = "^(Convertir imagen|Convert Image)$",
+      floating = true,
+    },
+    -- Ajustes del Sistema, flotante (el título cambia según el panel).
+    system_settings = {
+      bundle_id = "com.apple.systempreferences",
+      title = ".*",
+      floating = true,
+    },
+    -- Ventana de configuración de Zen Browser, flotante.
+    zen_settings = {
+      bundle_id = "app.zen-browser.zen",
+      title = "^(Settings|Ajustes|Configuración|Preferencias)$",
+      floating = true,
+    },
+  },
+}
+
+-- Quake terminal: cmd + shift + return muestra/oculta una instancia de Ghostty
+-- flotante en la parte superior. Al ocultarla se aparca en el workspace 9.
+local es_quake = paneru.match{ title = "^quake$" }
+local quake_rect = { x = 0.0, y = 0.0, width = 1.0, height = 0.4 }
+
+paneru.bind("cmd + shift - return", function(ws)
+  local w = ws:find(es_quake)
+  if not w then
+    os.execute("open -na Ghostty --args --title=quake"
+      .. " --quit-after-last-window-closed=true --window-save-state=never")
+    return
+  end
+  if ws:workspace_of(w.id) == ws:current() and w.focused then
+    return ws:shift(w.id, 9)
+  end
+  return ws:shift(w.id, ws:current(), true):float(w.id, quake_rect):focus(w.id)
+end)
+
+paneru.on("window_spawned", { title = "^quake$" }, function(event, ws)
+  return ws:float(event.window_id, quake_rect)
+end)
+
+-- "Convertir imagen" de Finder: la regla de `windows` se evalúa solo al crear
+-- la ventana, y Finder le pone el título después. Por eso se vuelve flotante
+-- (y centrada) cuando llega el cambio de título.
+local titulos_convertir_imagen = { ["Convertir imagen"] = true, ["Convert Image"] = true }
+local convertir_imagen_rect = { x = 0.35, y = 0.2, width = 0.3, height = 0.5 }
+
+local function flotar_convertir_imagen(window_id, ws)
+  local w = ws:window(window_id)
+  if w and not w.floating and w.bundle_id == "com.apple.finder" and titulos_convertir_imagen[w.title] then
+    return ws:float(window_id, convertir_imagen_rect)
+  end
+end
+
+paneru.on("window_title_changed", function(event, ws)
+  return flotar_convertir_imagen(event.window_id, ws)
+end)
+
+paneru.on("window_spawned", function(event, ws)
+  return flotar_convertir_imagen(event.window_id, ws)
+end)
+
+-- Configuración de Zen Browser: flotante y centrada, conservando su tamaño.
+-- La regla de `windows` solo se evalúa al crear la ventana; este hook cubre
+-- también el caso en que Zen le pone el título después.
+local titulos_zen_settings = {
+  ["Settings"] = true, ["Ajustes"] = true, ["Configuración"] = true, ["Preferencias"] = true,
+}
+-- Ventanas ya centradas, para no recentrarlas en cada cambio de título.
+local zen_settings_centradas = {}
+
+local function centrar_zen_settings(window_id, ws)
+  if zen_settings_centradas[window_id] then return end
+  local w = ws:window(window_id)
+  if not (w and w.bundle_id == "app.zen-browser.zen" and titulos_zen_settings[w.title]) then
+    return
+  end
+  local d = ws:display_of(window_id)
+  if not d then return ws:float(window_id) end
+  zen_settings_centradas[window_id] = true
+  local ancho = math.min(w.frame.width / d.width, 1.0)
+  local alto = math.min(w.frame.height / d.height, 1.0)
+  return ws:float(window_id, {
+    x = (1 - ancho) / 2, y = (1 - alto) / 2, width = ancho, height = alto,
+  })
+end
+
+paneru.on("window_title_changed", function(event, ws)
+  return centrar_zen_settings(event.window_id, ws)
+end)
+
+paneru.on("window_spawned", function(event, ws)
+  return centrar_zen_settings(event.window_id, ws)
+end)
+
+paneru.on("window_destroyed", function(event)
+  zen_settings_centradas[event.window_id] = nil
+end)
