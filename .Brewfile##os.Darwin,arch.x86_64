@@ -46,7 +46,6 @@ brew "felixkratz/formulae/sketchybar"
 
 cask "font-hack-nerd-font"
 cask "font-fira-code-nerd-font"
-cask "alacritty"
 cask "httpie-desktop"
 cask "http-toolkit"
 cask "raycast"
