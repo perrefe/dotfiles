@@ -49,6 +49,7 @@ shellcheck = "latest"
 colima = "latest"
 lima = "latest"
 docker-cli = "latest"
+"aqua:docker/compose" = "latest"            # complemento: enlazado en ~/.docker/cli-plugins/docker-compose
 kubectl = "latest"
 "aqua:grafana/loki/logcli" = "latest"
 

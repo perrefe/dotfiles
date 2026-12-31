@@ -15,4 +15,19 @@ echo ""
 echo "export ZDOTDIR=\$HOME/.config/zsh"
 echo ""
 
-brew bundle install --file ~/.Brewfile
+brew bundle install --file ~/.Brewfile || exit 1
+
+# mise puede estar en ~/.local/bin (Mac Intel) o venir de Homebrew.
+export PATH="$HOME/.local/bin:$PATH"
+if ! command -v mise > /dev/null; then
+    echo "Falta mise: instálalo y repite 'yadm bootstrap'" >&2
+    exit 1
+fi
+(cd "$HOME" && mise install) || exit 1
+
+# Docker busca Compose en cli-plugins; mise lo instala con otro nombre.
+compose="$HOME/.local/share/mise/installs/aqua-docker-compose/latest/docker-cli-plugin-docker-compose"
+if [[ -x "$compose" ]]; then
+    mkdir -p "$HOME/.docker/cli-plugins"
+    ln -sfn "$compose" "$HOME/.docker/cli-plugins/docker-compose"
+fi
